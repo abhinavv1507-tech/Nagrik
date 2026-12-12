@@ -110,7 +110,7 @@ function renderInline(text: string, isUser: boolean = false): React.ReactNode[] 
             "font-semibold tabular-nums",
             isUser
               ? "text-primary-foreground underline decoration-primary-foreground/40"
-              : "text-emerald-600 dark:text-emerald-400 font-semibold",
+              : "text-emerald-600  font-semibold",
           )}
         >
           {part}
@@ -154,25 +154,25 @@ function getBulletBadge(line: string) {
   if (lower.includes("benefit")) {
     return {
       icon: Gift,
-      color: "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/50",
+      color: "text-blue-600  bg-blue-50  border-blue-200 ",
     }
   }
   if (lower.includes("eligib")) {
     return {
       icon: ShieldCheck,
-      color: "text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/50",
+      color: "text-amber-600  bg-amber-50  border-amber-200 ",
     }
   }
   if (lower.includes("document")) {
     return {
       icon: FileText,
-      color: "text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-900/50",
+      color: "text-purple-600  bg-purple-50  border-purple-200 ",
     }
   }
   if (lower.includes("what it offers") || lower.includes("overview")) {
     return {
       icon: Info,
-      color: "text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/50",
+      color: "text-emerald-600  bg-emerald-50  border-emerald-200 ",
     }
   }
   return null

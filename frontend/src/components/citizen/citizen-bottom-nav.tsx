@@ -14,7 +14,6 @@ export function CitizenBottomNav() {
     if (href === "/") return t.nav.ai_assistant
     if (href === "/services") return t.nav.services
     if (href === "/applications") return t.nav.applications
-    if (href === "/issues") return t.nav.issues
     if (href === "/profile") return t.nav.profile
     return fallback
   }

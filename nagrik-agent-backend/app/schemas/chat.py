@@ -17,6 +17,7 @@ class Attachment(BaseModel):
 class ChatRequest(BaseModel):
     session_id: str
     citizen_id: str
+    profile_context: dict = Field(default_factory=dict, description="Known non-sensitive eligibility details supplied by the signed-in citizen")
 
     message: Optional[str] = Field(
             default=None,
@@ -42,7 +43,7 @@ class ChatRequest(BaseModel):
 class NavigationAction(BaseModel):
     action: Literal[
         "open_scheme_page", "open_comparison", "open_application_form",
-        "open_complaint_status", "open_profile", "none"
+        "open_profile", "none"
     ]
     target_id: Optional[str] = None
     params: dict = Field(default_factory=dict)

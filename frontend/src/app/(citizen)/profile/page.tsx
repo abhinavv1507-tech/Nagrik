@@ -29,7 +29,7 @@ function ProfilePageInner() {
   }, [])
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <div className="nagrik-reveal mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
       <PageHeader title="Profile & Digital Twin" description="Manage your identity, preferences, documents, and service history in one place." />
 
       <Tabs defaultValue={tab} className="space-y-6">
@@ -73,7 +73,6 @@ function ProfilePageInner() {
             <div className="space-y-4">
               {[
                 { id: "app-updates", label: "Application status updates", defaultOn: true },
-                { id: "issue-updates", label: "Civic issue updates", defaultOn: true },
                 { id: "scheme-reco", label: "New scheme recommendations", defaultOn: true },
                 { id: "deadlines", label: "Deadline reminders", defaultOn: false },
               ].map((pref) => (

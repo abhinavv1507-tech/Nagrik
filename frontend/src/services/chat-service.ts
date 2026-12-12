@@ -14,7 +14,6 @@ export interface BackendNavigationAction {
     | "open_scheme_page"
     | "open_comparison"
     | "open_application_form"
-    | "open_complaint_status"
     | "open_profile"
     | "none"
   target_id?: string | null
@@ -153,6 +152,7 @@ export async function sendMessage(
   citizenId: string = "frontend-citizen",
   language: string | null = null,
   attachment?: ChatAttachment,
+  profileContext?: { state?: string; category?: string; income?: number; dob?: string; gender?: string; occupation?: string; familySize?: number },
 ): Promise<{
   message: ChatMessage
   navigation?: BackendNavigationAction
@@ -164,6 +164,7 @@ export async function sendMessage(
     citizen_id: citizenId,
     message: userText || null,
     language,
+    profile_context: profileContext,
     attachments: attachment
       ? [
           {

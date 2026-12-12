@@ -1,4 +1,4 @@
-import type { CitizenProfile, OfficerProfile } from "@/types"
+import type { CitizenProfile } from "@/types"
 
 export const MOCK_CITIZEN: CitizenProfile = {
   id: "cz-10234",
@@ -25,15 +25,4 @@ export const MOCK_CITIZEN: CitizenProfile = {
   aadhaarLinked: true,
   completeness: 82,
   memberSince: "2023-11-02",
-}
-
-export const MOCK_OFFICER: OfficerProfile = {
-  id: "of-5521",
-  name: "Anjali Mehta",
-  email: "anjali.mehta@ulb.gov.in",
-  designation: "Zonal Sanitary Officer",
-  department: "Sanitation & Waste Management",
-  ward: "Ward 12",
-  district: "South Delhi",
-  avatarUrl: undefined,
 }

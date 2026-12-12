@@ -13,7 +13,7 @@ from app.schemas.chat import NavigationAction
 
 NAV_PROMPT = """Given the assistant's latest reply below, decide if a frontend navigation action would help.
 
-Valid actions: none, open_scheme_page, open_comparison, open_application_form, open_complaint_status, open_profile
+Valid actions: none, open_scheme_page, open_comparison, open_application_form, open_profile
 
 Assistant reply: "{last_reply}"
 
@@ -77,9 +77,9 @@ async def navigation_node(state: AgentState) -> dict:
 
         prompt_text = (
             "Given the assistant's latest reply below, determine if a specific external link or navigation action would be useful for the user.\n"
-            "CRITICAL RULE: Default to action='none'. Only suggest an action if a specific scheme, comparison, application, or complaint was explicitly identified and discussed.\n"
+            "CRITICAL RULE: Default to action='none'. Only suggest an action if a specific scheme, comparison, or application was explicitly identified and discussed.\n"
             "Never suggest navigation for general explanations, advice, or multiple scheme overviews.\n\n"
-            "Valid actions: none, open_scheme_page, open_comparison, open_application_form, open_complaint_status, open_profile\n\n"
+            "Valid actions: none, open_scheme_page, open_comparison, open_application_form, open_profile\n\n"
             f'Assistant reply: "{last_reply}"\n\n'
             'Respond with ONLY valid JSON like: {"action": "none", "target_id": null}\n'
             'or if a specific scheme is clearly identified: {"action": "open_scheme_page", "target_id": "pm-kisan"}\n\n'
@@ -91,7 +91,7 @@ async def navigation_node(state: AgentState) -> dict:
 
         valid_actions = {
             "none", "open_scheme_page", "open_comparison",
-            "open_application_form", "open_complaint_status", "open_profile"
+            "open_application_form", "open_profile"
         }
         action = data.get("action", "none")
         if action not in valid_actions:

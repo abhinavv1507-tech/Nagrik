@@ -1,8 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { Building2, LogOut, Phone, Settings, UserRound } from "lucide-react"
+import { LogOut, Phone, Settings, UserRound } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -21,14 +20,13 @@ import { initials } from "@/lib/format"
 import { CallNagrikDialog } from "./call-nagrik-dialog"
 
 export function CitizenTopbar() {
-  const { session, logout, login } = useApp()
-  const router = useRouter()
+  const { session, logout } = useApp()
   const citizen = session?.citizen
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/80 bg-background/80 px-4 backdrop-blur-xl sm:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <SearchCommand scope="citizen" />
+        <SearchCommand />
       </div>
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <CallNagrikDialog>
@@ -63,9 +61,6 @@ export function CitizenTopbar() {
               <Link href="/profile?tab=preferences">
                 <Settings /> Preferences
               </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={async () => { await login("officer"); router.push("/gov") }}>
-              <Building2 /> Switch to Government Portal
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={logout}>

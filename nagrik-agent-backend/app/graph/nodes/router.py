@@ -12,26 +12,22 @@ from app.schemas.agent_state import AgentState
 INTENT_PROMPT = """Classify the citizen's message into EXACTLY ONE of these categories:
 
 scheme_query   - asking about government schemes, eligibility, benefits, subsidies
-complaint      - reporting a civic issue (pothole, water, garbage, light, drainage, electricity)
 application    - wants to fill/start/submit an application or form for a scheme
-status_check   - checking status of a complaint (NGR-*) or application (APP-*)
+status_check   - checking status of an application (APP-*)
 general        - greetings, small talk, or anything else
 
 Message: "{message}"
 
 Reply with ONLY the category name. Nothing else. No explanation."""
 
-VALID_INTENTS = {"scheme_query", "complaint", "application", "status_check", "general"}
+VALID_INTENTS = {"scheme_query", "application", "status_check", "general"}
 
 KEYWORD_MAP = {
     "scheme_query": ["scheme", "yojana", "eligible", "benefit", "subsidy", "pension",
                      "kisan", "ayushman", "pm-", "ration", "scholarship", "welfare"],
-    "complaint":    ["complaint", "pothole", "water", "garbage", "light", "drainage",
-                     "electricity", "broken", "issue", "problem", "gutter", "road",
-                     "shikayat", "pareshaan"],
     "application":  ["apply", "application", "form", "fill", "submit", "register",
                      "aavedan"],
-    "status_check": ["status", "track", "ngr-", "app-", "check", "update"],
+    "status_check": ["status", "track", "app-", "check", "update"],
 }
 
 

@@ -13,7 +13,7 @@ export interface Language {
   nativeLabel: string
 }
 
-export type UserRole = "citizen" | "officer" | "admin"
+export type UserRole = "citizen"
 
 export interface CitizenProfile {
   id: string
@@ -42,21 +42,9 @@ export interface CitizenProfile {
   memberSince: string
 }
 
-export interface OfficerProfile {
-  id: string
-  name: string
-  email: string
-  designation: string
-  department: string
-  ward?: string
-  district: string
-  avatarUrl?: string
-}
-
 export interface AuthSession {
   role: UserRole
   citizen?: CitizenProfile
-  officer?: OfficerProfile
 }
 
 // --- Government Schemes -----------------------------------------------------
@@ -108,6 +96,7 @@ export interface Scheme {
   deadline?: string
   isFeatured?: boolean
   imageColor: string
+  matchReasons?: string[]
 }
 
 export interface EligibilityResult {
@@ -222,73 +211,11 @@ export interface VaultDocument {
   linkedApplications: string[]
 }
 
-// --- Civic Issues / Complaints --------------------------------------------------
-
-export type IssueCategory =
-  | "Roads & Potholes"
-  | "Water Supply"
-  | "Electricity"
-  | "Sanitation & Garbage"
-  | "Street Lighting"
-  | "Drainage"
-  | "Public Safety"
-  | "Encroachment"
-  | "Parks & Environment"
-  | "Noise Pollution"
-
-export type IssueSeverity = "low" | "medium" | "high" | "critical"
-
-export type IssueStatus =
-  | "submitted"
-  | "acknowledged"
-  | "assigned"
-  | "in-progress"
-  | "resolved"
-  | "closed"
-  | "reopened"
-
-export interface IssueTimelineEvent {
-  id: string
-  label: string
-  description: string
-  timestamp: string
-  actor: "citizen" | "system" | "officer" | "ai"
-  status: "completed" | "current" | "upcoming"
-}
-
-export interface CivicIssue {
-  id: string
-  referenceNumber: string
-  title: string
-  description: string
-  category: IssueCategory
-  aiSuggestedCategory?: IssueCategory
-  aiConfidence?: number
-  severity: IssueSeverity
-  status: IssueStatus
-  department: string
-  ward: string
-  district: string
-  location: { lat: number; lng: number; address: string }
-  reportedBy: string
-  reportedOn: string
-  lastUpdated: string
-  imageUrls?: string[]
-  upvotes: number
-  isDuplicateOf?: string
-  duplicateCount?: number
-  timeline: IssueTimelineEvent[]
-  slaHours: number
-  hoursElapsed: number
-  assignedOfficer?: string
-}
-
 // --- Notifications -----------------------------------------------------------
 
 export type NotificationType =
   | "application-update"
   | "document-request"
-  | "issue-update"
   | "scheme-recommendation"
   | "system"
   | "deadline"
@@ -334,72 +261,4 @@ export interface ChatMessage {
   suggestedActions?: { label: string; href: string }[]
   isVoice?: boolean
   audioBase64?: string
-}
-
-// --- Government Dashboard / Analytics ------------------------------------------
-
-export interface DepartmentPerformance {
-  id: string
-  name: string
-  totalComplaints: number
-  resolved: number
-  pending: number
-  avgResolutionHours: number
-  slaCompliance: number
-  trend: "up" | "down" | "flat"
-  headOfficer: string
-}
-
-export interface WardStat {
-  ward: string
-  district: string
-  totalIssues: number
-  resolvedIssues: number
-  avgResolutionDays: number
-  riskScore: number
-  lat: number
-  lng: number
-  population: number
-}
-
-export interface TrendPoint {
-  date: string
-  value: number
-}
-
-export interface CategoryBreakdown {
-  category: string
-  count: number
-  percentChange: number
-}
-
-export interface PredictiveAlert {
-  id: string
-  title: string
-  description: string
-  ward: string
-  category: IssueCategory
-  riskLevel: "low" | "medium" | "high" | "critical"
-  predictedFor: string
-  confidence: number
-  recommendedAction: string
-  affectedPopulationEstimate: number
-}
-
-export interface DuplicateCluster {
-  id: string
-  category: IssueCategory
-  ward: string
-  centerLabel: string
-  issueIds: string[]
-  count: number
-  radius: string
-}
-
-export interface GovKpi {
-  label: string
-  value: string
-  delta: string
-  trend: "up" | "down" | "flat"
-  helpText: string
 }

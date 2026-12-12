@@ -146,7 +146,7 @@ export function ChatMessageBubble({ message }: { message: ChatMessage }) {
                     variant="secondary"
                     size="sm"
                     onClick={() => ttsPlayer.resume()}
-                    className="h-6 px-2 gap-1 rounded-full text-[11px] bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-500/25 font-medium transition-colors"
+                    className="h-6 px-2 gap-1 rounded-full text-[11px] bg-amber-500/15 text-amber-700  hover:bg-amber-500/25 font-medium transition-colors"
                     title={t.chat.resume}
                   >
                     <Play className="size-3 fill-current" />
@@ -162,7 +162,7 @@ export function ChatMessageBubble({ message }: { message: ChatMessage }) {
                   >
                     <Square className="size-2.5 fill-current" />
                   </Button>
-                  <span className="text-[11px] text-amber-600 dark:text-amber-400 font-medium pl-1">
+                  <span className="text-[11px] text-amber-600  font-medium pl-1">
                     {t.chat.paused}
                   </span>
                 </>

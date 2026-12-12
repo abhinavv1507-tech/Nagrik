@@ -35,7 +35,7 @@ export default function ApplicationsPage() {
   const filtered = applications?.filter((a) => !activeFilter?.statuses || activeFilter.statuses.includes(a.status))
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+    <div className="nagrik-reveal mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
       <PageHeader
         title="My Applications"
         description="Track the progress of every government scheme application you've submitted through NAGRIK."

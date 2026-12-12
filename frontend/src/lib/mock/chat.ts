@@ -2,7 +2,6 @@ export const SUGGESTED_QUERIES: string[] = [
   "Which schemes am I eligible for?",
   "Track my PMAY housing application",
   "How do I get an Ayushman Bharat health card?",
-  "Report a pothole near my house",
   "What documents do I need for PM-KISAN?",
   "Compare housing subsidy schemes",
 ]
@@ -39,12 +38,6 @@ export const CANNED_RESPONSES: CannedResponse[] = [
     suggestedActions: [{ label: "Check eligibility again", href: "/services/sch-ayushman" }],
   },
   {
-    match: /pothole|report|complaint|issue/i,
-    content:
-      "I can help you report this. You can describe the issue in your own words, attach a photo, and I'll auto-detect the location and suggest the right department. Shall we start a new civic issue report?",
-    suggestedActions: [{ label: "Report an issue", href: "/issues/new" }],
-  },
-  {
     match: /pm-kisan|farmer|kisan/i,
     content:
       "For PM-KISAN, you'll need: Aadhaar Card, Land Ownership Records (Khatauni/7-12 extract), and Bank Account details linked to Aadhaar. Since our records show no landholding under your profile, you may not currently qualify - but I can check again if you've recently acquired agricultural land.",
@@ -59,4 +52,4 @@ export const CANNED_RESPONSES: CannedResponse[] = [
 ]
 
 export const DEFAULT_RESPONSE =
-  "I looked through government scheme records and civic service data related to your question. Could you tell me a bit more - for example, are you asking about a specific scheme, tracking an application, or reporting a civic issue? I can also connect you to a human agent via Call Nagrik if this needs deeper assistance."
+  "I looked through government scheme records related to your question. Could you tell me a bit more - for example, are you asking about a specific scheme or tracking an application? I can also connect you to a human agent via Call Nagrik if this needs deeper assistance."

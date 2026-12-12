@@ -45,8 +45,6 @@ def generate_next_question(schema: dict, current_data: dict, missing_fields: lis
     static_questions = {
         "complainant_name": "Could you please tell me your full name?",
         "aadhaar_number": "Could you please provide your 12-digit Aadhaar number?",
-        "ministry_or_department": "Which government ministry or department is your grievance related to? For example, Railways, Health, or Municipal Corporation.",
-        "grievance_description": "Please describe your grievance in detail.",
         "pincode": "What is your 6-digit PIN code?",
     }
 

@@ -11,15 +11,6 @@ export const MOCK_NOTIFICATIONS: AppNotification[] = [
     href: "/applications/app-90021",
   },
   {
-    id: "nt-2",
-    type: "issue-update",
-    title: "Complaint acknowledged",
-    message: "Your pothole report near Green Park Market (CIV/2026/9981) has been assigned to the PWD team.",
-    timestamp: "2026-08-23T09:15:00",
-    read: false,
-    href: "/issues/civ-9981",
-  },
-  {
     id: "nt-3",
     type: "scheme-recommendation",
     title: "New scheme match found",

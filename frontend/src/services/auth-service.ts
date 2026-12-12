@@ -1,14 +1,20 @@
-import type { AuthSession, UserRole } from "@/types"
-import { MOCK_CITIZEN, MOCK_OFFICER } from "@/lib/mock/users"
+import type { AuthSession, CitizenProfile } from "@/types"
+import { MOCK_CITIZEN } from "@/lib/mock/users"
 import { request } from "./_client"
 
-export async function login(role: UserRole): Promise<AuthSession> {
-  return request(() => {
-    if (role === "officer") return { role, officer: MOCK_OFFICER }
-    return { role: "citizen", citizen: MOCK_CITIZEN }
-  }, 700)
+export type CitizenBasics = Pick<CitizenProfile, "name" | "email" | "dob" | "gender" | "category" | "income" | "occupation" | "address"> & { familySize?: number }
+
+export async function login(basics?: Partial<CitizenBasics>): Promise<AuthSession> {
+  const citizen = {
+    ...MOCK_CITIZEN,
+    ...basics,
+    address: { ...MOCK_CITIZEN.address, ...basics?.address },
+    completeness: basics ? 100 : MOCK_CITIZEN.completeness,
+  }
+  return request(() => ({ role: "citizen", citizen }), 250)
 }
 
-export async function demoLogin(role: UserRole): Promise<AuthSession> {
-  return login(role)
+export async function demoLogin(): Promise<AuthSession> {
+  return login()
 }
+

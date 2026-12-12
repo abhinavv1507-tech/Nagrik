@@ -12,7 +12,7 @@ Endpoints:
 from __future__ import annotations
 
 import os
-import math
+import re
 from datetime import datetime
 from typing import Optional
 
@@ -140,6 +140,8 @@ def _neo4j_row_to_scheme(row: dict) -> dict:
         "shortDescription": summary[:160] if summary else f"{name} – government scheme.",
         "description": summary or f"{name} is a government scheme offered by {ministry or department}.",
         "category": category,
+        "beneficiaryCategories": categories_list,
+        "applicableStates": states,
         "level": level,
         "department": department or ministry,
         "ministry": ministry or department,
@@ -260,34 +262,57 @@ RETURN s.id AS scheme_id, v.count AS view_count
 """
 
 RECOMMENDATIONS_CYPHER = """
-// Step 1: Profile-based scoring — schemes whose category nodes match citizen's viewed categories
 MATCH (s:Scheme)
-OPTIONAL MATCH (s)-[:HAS_RULE]->(r:EligibilityRule)
-OPTIONAL MATCH (s)-[:FOR_CATEGORY]->(cat:BeneficiaryCategory)
-OPTIONAL MATCH (s)-[:APPLICABLE_IN]->(st:State)
-OPTIONAL MATCH (s)<-[:OFFERS]-(dept:Department)<-[:HAS_DEPARTMENT]-(min:Ministry)
-OPTIONAL MATCH (s)-[:REQUIRES]->(d:Document)
-WITH s,
-     collect(DISTINCT {field: r.field, operator: r.operator, value: r.value, label: r.label}) AS rules,
-     collect(DISTINCT cat.name) AS categories,
-     collect(DISTINCT st.name) AS states,
-     collect(DISTINCT d.type) AS documents,
-     head(collect(DISTINCT dept.name)) AS department,
-     head(collect(DISTINCT min.name)) AS ministry
-
-// Step 2: Check if citizen has viewed this scheme (or similar)
-OPTIONAL MATCH (c:Citizen {id: $citizen_id})-[v:VIEWED]->(s)
-// Step 3: Count co-viewed — other citizens who viewed this scheme also viewed what?
-OPTIONAL MATCH (c2:Citizen)-[:VIEWED]->(s) WHERE c2.id <> $citizen_id
-WITH s, rules, categories, states, documents, department, ministry,
-     coalesce(v.count, 0) AS personal_views,
-     count(DISTINCT c2) AS social_views
-
-// Calculate a base relevance score from social signal + personal history
-WITH s, rules, categories, states, documents, department, ministry,
-     personal_views,
-     (personal_views * 2 + social_views) AS graph_score
-
+CALL {
+  WITH s
+  OPTIONAL MATCH (s)-[:HAS_RULE]->(r:EligibilityRule)
+  RETURN collect(DISTINCT {field: r.field, operator: r.operator, value: r.value, label: r.label}) AS rules
+}
+CALL {
+  WITH s
+  OPTIONAL MATCH (s)-[:REQUIRES]->(d:Document)
+  RETURN collect(DISTINCT d.type) AS documents
+}
+CALL {
+  WITH s
+  OPTIONAL MATCH (s)-[:APPLICABLE_IN]->(st:State)
+  RETURN collect(DISTINCT st.name) AS states
+}
+CALL {
+  WITH s
+  OPTIONAL MATCH (s)-[:FOR_CATEGORY]->(cat:BeneficiaryCategory)
+  RETURN collect(DISTINCT cat.name) AS categories
+}
+CALL {
+  WITH s
+  OPTIONAL MATCH (s)<-[:OFFERS]-(dept:Department)<-[:HAS_DEPARTMENT]-(min:Ministry)
+  RETURN head(collect(DISTINCT dept.name)) AS department, head(collect(DISTINCT min.name)) AS ministry
+}
+CALL {
+  WITH s
+  OPTIONAL MATCH (:Citizen {id: $citizen_id})-[:VIEWED]->(seen:Scheme)-[:FOR_CATEGORY]->(:BeneficiaryCategory)<-[:FOR_CATEGORY]-(s)
+  RETURN count(DISTINCT seen) AS related_views
+}
+WITH s, rules, documents, states, categories, department, ministry, related_views,
+     [term IN $intent_terms WHERE term <> '' AND (
+       toLower(coalesce(s.name, '')) CONTAINS term OR
+       toLower(coalesce(s.summary, '')) CONTAINS term OR
+       toLower(coalesce(department, '')) CONTAINS term OR
+       toLower(coalesce(ministry, '')) CONTAINS term OR
+       any(category IN categories WHERE toLower(category) CONTAINS term) OR
+       any(state IN states WHERE toLower(state) CONTAINS term) OR
+       any(rule IN rules WHERE toLower(coalesce(rule.field, '') + ' ' + coalesce(rule.label, '') + ' ' + coalesce(toString(rule.value), '')) CONTAINS term) OR
+       any(document IN documents WHERE toLower(document) CONTAINS term)
+     )] AS matched_intent_terms,
+     [category IN categories WHERE any(term IN $profile_category_terms WHERE toLower(category) CONTAINS term)] AS matched_profile_categories,
+     [state IN states WHERE $profile_state <> '' AND toLower(state) CONTAINS toLower($profile_state)] AS matched_profile_states,
+     [rule IN rules WHERE
+       (size($profile_category_terms) > 0 AND toLower(coalesce(rule.field, '')) IN ['category', 'caste', 'social_category'] AND any(term IN $profile_category_terms WHERE toLower(toString(coalesce(rule.value, ''))) CONTAINS term)) OR
+       ($profile_state <> '' AND toLower(coalesce(rule.field, '')) IN ['state', 'location'] AND toLower(toString(coalesce(rule.value, ''))) CONTAINS toLower($profile_state)) OR
+       ($profile_gender <> '' AND toLower(coalesce(rule.field, '')) = 'gender' AND toLower(toString(coalesce(rule.value, ''))) = toLower($profile_gender)) OR
+       ($profile_occupation <> '' AND toLower(coalesce(rule.field, '')) IN ['occupation', 'occupation_type'] AND toLower(toString(coalesce(rule.value, ''))) CONTAINS toLower($profile_occupation))
+     ] AS matched_profile_rules
+WHERE size($intent_terms) = 0 OR size(matched_intent_terms) > 0 OR size(matched_profile_categories) > 0 OR size(matched_profile_states) > 0 OR size(matched_profile_rules) > 0 OR related_views > 0
 RETURN
   s.id AS scheme_id,
   s.name AS scheme_name,
@@ -308,10 +333,12 @@ RETURN
   documents,
   states,
   categories,
-  graph_score,
-  personal_views
-ORDER BY graph_score DESC, s.is_featured DESC
-LIMIT $limit
+  matched_intent_terms,
+  size(matched_intent_terms) AS intent_hits,
+  size(matched_profile_categories) + size(matched_profile_states) + size(matched_profile_rules) AS profile_graph_hits,
+  related_views
+ORDER BY intent_hits DESC, profile_graph_hits DESC, related_views DESC, s.is_featured DESC
+LIMIT $candidate_limit
 """
 
 
@@ -319,52 +346,150 @@ LIMIT $limit
 # Eligibility scoring (profile-side, runs in Python after fetching schemes)
 # ---------------------------------------------------------------------------
 
-def _compute_profile_match(scheme_dict: dict, profile: dict) -> int:
-    """Return 0-100 match score comparing citizen profile against scheme rules."""
-    rules = scheme_dict.get("eligibilityRules") or []
-    if not rules:
-        return 70  # default when no rules defined
+def _number(value) -> float | None:
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value or "").casefold()
+    multiplier = 10_000_000 if "crore" in text or "crores" in text else 100_000 if "lakh" in text or "lakhs" in text else 1_000 if "thousand" in text else 1
+    raw = re.sub(r"[^0-9.\-]", "", text.replace(",", ""))
+    try:
+        return float(raw) * multiplier if raw else None
+    except ValueError:
+        return None
 
-    met = 0
-    for rule in rules:
-        field = rule.get("field", "")
-        op = rule.get("operator", "eq")
-        val = rule.get("value")
-        try:
-            if field == "income":
-                citizen_income = profile.get("income") or 0
-                if op == "lte":
-                    met += 1 if citizen_income <= float(val) else 0
-                elif op == "gte":
-                    met += 1 if citizen_income >= float(val) else 0
-                else:
-                    met += 1
-            elif field == "gender":
-                met += 1 if (profile.get("gender") or "").lower() == str(val).lower() else 0
-            elif field == "category":
-                cats = val if isinstance(val, list) else [val]
-                met += 1 if (profile.get("category") or "") in cats else 0
-            elif field == "age":
-                dob = profile.get("dob") or "1990-01-01"
-                try:
-                    age = (datetime.utcnow().date() - datetime.strptime(dob, "%Y-%m-%d").date()).days // 365
-                except Exception:
-                    age = 30
-                if op == "between" and isinstance(val, list) and len(val) == 2:
-                    met += 1 if val[0] <= age <= val[1] else 0
-                elif op == "lte":
-                    met += 1 if age <= float(val) else 0
-                elif op == "gte":
-                    met += 1 if age >= float(val) else 0
-                else:
-                    met += 1
+
+def _normalize_social_category(value: str) -> str:
+    text = re.sub(r"[^a-z]", "", value.casefold())
+    aliases = {
+        "sc": ("sc", "scheduledcaste"),
+        "st": ("st", "scheduledtribe"),
+        "obc": ("obc", "otherbackwardclass", "otherbackwardclasses"),
+        "ews": ("ews", "economicallyweakersection", "economicallyweakersections"),
+    }
+    for canonical, variants in aliases.items():
+        if text in variants:
+            return canonical
+    return text
+
+
+def _social_category_search_terms(value: str | None) -> list[str]:
+    canonical = _normalize_social_category(value or "")
+    variants = {
+        "sc": ["sc", "scheduled caste"],
+        "st": ["st", "scheduled tribe"],
+        "obc": ["obc", "other backward class", "other backward classes"],
+        "ews": ["ews", "economically weaker section", "economically weaker sections"],
+    }
+    return variants.get(canonical, [value.casefold()] if value else [])
+
+
+def _evaluate_profile_rules(scheme_dict: dict, profile: dict) -> dict:
+    """Evaluate known rule fields; retain explicit pass/fail/unknown explanations."""
+    aliases = {
+        "annual_income": "income", "annual_family_income": "income", "family_income": "income",
+        "annual_household_income": "income", "household_income": "income", "income_limit": "income",
+        "caste": "category", "social_category": "category", "age_in_years": "age", "dob": "age",
+        "disability_status": "disability", "occupation_type": "occupation", "family_members": "family_size",
+    }
+    op_aliases = {
+        "=": "eq", "==": "eq", "equals": "eq", "equal": "eq", "is": "eq",
+        "<=": "lte", "less_than_or_equal": "lte", "at_most": "lte",
+        ">=": "gte", "greater_than_or_equal": "gte", "at_least": "gte",
+        "not_equal": "neq", "!=": "neq",
+    }
+    passed: list[str] = []
+    failed: list[str] = []
+    unknown: list[str] = []
+    for rule in scheme_dict.get("eligibilityRules") or []:
+        raw_field = str(rule.get("field") or "").strip().lower().replace(" ", "_").replace("-", "_")
+        field = aliases.get(raw_field, raw_field)
+        label = str(rule.get("label") or raw_field.replace("_", " ").title())
+        op = str(rule.get("operator") or "eq").strip().lower()
+        op = op_aliases.get(op, op)
+        value = rule.get("value")
+        actual = profile.get(field)
+        if field == "age":
+            try:
+                actual = profile.get("age")
+                if actual is None and profile.get("dob"):
+                    actual = (datetime.utcnow().date() - datetime.strptime(profile["dob"], "%Y-%m-%d").date()).days // 365
+            except ValueError:
+                actual = None
+        if field not in {"income", "age", "gender", "category", "occupation", "state", "disability", "family_size"} or actual in (None, "") or value in (None, ""):
+            unknown.append(label)
+            continue
+        values = value if isinstance(value, list) else [value]
+        matched: bool | None
+        if field in {"income", "age", "family_size"}:
+            actual_number = _number(actual)
+            value_numbers = [_number(item) for item in values]
+            if actual_number is None or any(item is None for item in value_numbers):
+                matched = None
+            elif op == "between" and len(value_numbers) == 2:
+                matched = value_numbers[0] <= actual_number <= value_numbers[1]
+            elif op == "lte":
+                matched = actual_number <= value_numbers[0]
+            elif op == "gte":
+                matched = actual_number >= value_numbers[0]
+            elif op in {"eq", "in"}:
+                matched = actual_number in value_numbers
             else:
-                # Unknown/unverifiable rule — give benefit of the doubt
-                met += 1
-        except Exception:
-            met += 1  # don't penalise for data errors
+                matched = None
+        else:
+            actual_text = str(actual).strip().casefold()
+            accepted = set()
+            for item in values:
+                accepted.update(part.strip().casefold() for part in re.split(r"[,/|]", str(item)) if part.strip())
+            if field == "category":
+                actual_text = _normalize_social_category(actual_text)
+                accepted = {_normalize_social_category(item) for item in accepted}
+            if field == "disability":
+                actual_bool = actual_text in {"true", "yes", "1", "disabled"}
+                accepted_bools = {item in {"true", "yes", "1", "disabled"} for item in accepted}
+                matched = actual_bool in accepted_bools if op in {"eq", "in"} else actual_bool not in accepted_bools if op == "neq" else None
+            elif op in {"eq", "in"}:
+                matched = actual_text in accepted
+            elif op == "neq":
+                matched = actual_text not in accepted
+            else:
+                matched = None
+        if matched is True:
+            passed.append(label)
+        elif matched is False:
+            failed.append(label)
+        else:
+            unknown.append(label)
+    return {"passed": passed, "failed": failed, "unknown": unknown}
 
-    return math.floor((met / len(rules)) * 100)
+
+def _compute_profile_match(scheme_dict: dict, profile: dict, rule_result: dict | None = None) -> int:
+    """Return a conservative profile-fit estimate; unknown rules never count as passes."""
+    result = rule_result or _evaluate_profile_rules(scheme_dict, profile)
+    passed, failed, unknown = result["passed"], result["failed"], result["unknown"]
+    evaluated = len(passed) + len(failed)
+    score = round((len(passed) / evaluated) * 65) if evaluated else 10
+
+    category = str(scheme_dict.get("category", "")).casefold()
+    text = " ".join(str(scheme_dict.get(key, "")) for key in ("title", "shortDescription", "benefitType", "tags")).casefold()
+    occupation = str(profile.get("occupation") or "").casefold()
+    affinity = 0
+    if any(word in occupation for word in ("student", "school", "college")) and (category == "education" or any(word in text for word in ("scholarship", "student", "education"))):
+        affinity += 20
+    if any(word in occupation for word in ("farmer", "agricultur")) and (category == "agriculture" or any(word in text for word in ("farmer", "agriculture", "kisan"))):
+        affinity += 20
+    if str(profile.get("gender") or "").casefold() == "female" and (category == "women & child" or any(word in text for word in ("women", "girl", "maternity"))):
+        affinity += 12
+    if profile.get("disability") is True and ("disabil" in text or category in {"social welfare", "pension"}):
+        affinity += 15
+    if str(profile.get("category") or "").casefold() in {"sc", "st", "obc", "ews"} and (category == "education" or "scholarship" in text):
+        affinity += 10
+
+    score = min(100, score + affinity)
+    if failed:
+        score = min(score, 30)
+    if unknown:
+        score = min(score, 65)
+    return score
 
 
 # ---------------------------------------------------------------------------
@@ -386,8 +511,9 @@ async def list_schemes(
     category: str = Query(default="All", description="Scheme category filter"),
     level: str = Query(default="All", description="Central | State | All"),
     sort: str = Query(default="relevance", description="relevance|newest|beneficiaries|rating"),
-    limit: int = Query(default=24, ge=1, le=100),
+    limit: int = Query(default=18, ge=1, le=18),
     offset: int = Query(default=0, ge=0),
+    page: int = Query(default=1, ge=1),
 ):
     """List government schemes from Neo4j with optional filters."""
     global _driver
@@ -400,7 +526,7 @@ async def list_schemes(
                 LIST_SCHEMES_CYPHER,
                 search_query=query or "",
                 search_level=level if level != "All" else "All",
-                skip=offset,
+                skip=(page - 1) * limit + offset,
                 limit=limit,
             )
             rows = [dict(r) for r in result]
@@ -424,7 +550,12 @@ async def list_schemes(
         # Relevance: featured first
         schemes.sort(key=lambda s: (0 if s.get("isFeatured") else 1, s["title"]))
 
-    return {"schemes": schemes, "total": len(schemes), "offset": offset, "limit": limit}
+    card_fields = (
+        "id", "title", "shortDescription", "category", "level", "department", "ministry",
+        "benefitAmount", "benefitType", "rating", "beneficiariesCount", "isFeatured", "imageColor", "launchedOn", "tags",
+    )
+    card_schemes = [{key: scheme.get(key) for key in card_fields} for scheme in schemes]
+    return {"schemes": card_schemes, "total": len(card_schemes), "offset": (page - 1) * limit + offset, "limit": limit, "page": page}
 
 
 @router.get("/recommendations")
@@ -435,29 +566,50 @@ async def get_recommendations(
     gender: Optional[str] = Query(default=None),
     category: Optional[str] = Query(default=None),
     dob: Optional[str] = Query(default=None),
+    state: Optional[str] = Query(default=None),
+    occupation: Optional[str] = Query(default=None),
+    disability: Optional[bool] = Query(default=None),
+    family_size: Optional[int] = Query(default=None),
+    intent: Optional[str] = Query(default=None, max_length=120),
     limit: int = Query(default=6, ge=1, le=20),
 ):
     """
-    Return personalised scheme recommendations based on:
-    1. Citizen's VIEWED history in the knowledge graph
-    2. Profile-based eligibility rule matching
+    Retrieve candidates through scheme, category, state, eligibility, document,
+    ministry, and viewed-scheme graph paths; rank them against chat intent and
+    the citizen's known profile fields.
     """
     from app.rag.neo4j_search import get_driver
     driver = get_driver()
 
     profile = {
         "income": income,
+        "age": age,
         "gender": gender,
         "category": category,
         "dob": dob,
+        "state": state,
+        "occupation": occupation,
+        "disability": disability,
+        "family_size": family_size,
+        "intent": intent,
     }
 
     try:
         with driver.session() as sess:
+            stop_words = {"the", "and", "for", "with", "from", "that", "this", "scheme", "schemes", "yojana", "eligible", "eligibility", "benefits", "benefit", "support", "assistance", "find", "need", "want"}
+            intent_terms = list(dict.fromkeys(
+                word for word in re.findall(r"[\w\u0900-\u097f]+", (intent or "").casefold())
+                if len(word) > 2 and word not in stop_words
+            ))[:10]
             result = sess.run(
                 RECOMMENDATIONS_CYPHER,
                 citizen_id=citizen_id,
-                limit=limit * 4,  # fetch more, then re-rank
+                intent_terms=intent_terms,
+                profile_category_terms=_social_category_search_terms(category),
+                profile_state=state or "",
+                profile_gender=gender or "",
+                profile_occupation=occupation or "",
+                candidate_limit=2000,
             )
             rows = [dict(r) for r in result]
     except Exception as e:
@@ -466,19 +618,57 @@ async def get_recommendations(
     schemes = []
     for row in rows:
         s = _neo4j_row_to_scheme(row)
-        graph_score = int(row.get("graph_score") or 0)
-        personal_views = int(row.get("personal_views") or 0)
-        profile_score = _compute_profile_match(s, profile)
-        # Blend: 60% profile eligibility + 30% graph/social + 10% personal views bonus
-        bonus = min(personal_views * 5, 20)  # up to +20 for heavily viewed
-        blended = int(profile_score * 0.6 + min(graph_score * 3, 30) + bonus)
-        blended = min(blended, 100)
-        s["_matchScore"] = blended
-        s["_graphScore"] = graph_score
+        rule_result = _evaluate_profile_rules(s, profile)
+        profile_score = _compute_profile_match(s, profile, rule_result)
+        # Graph retrieval and graph ranking should agree: reward direct links
+        # to this citizen's category, state, and eligibility-rule values.
+        category_terms = _social_category_search_terms(category)
+        graph_categories = [str(value).casefold() for value in s.get("beneficiaryCategories", [])]
+        category_link = bool(category_terms) and any(
+            any(term in value for term in category_terms) for value in graph_categories
+        )
+        state_link = bool(state) and any(
+            state.casefold() in str(value).casefold() or str(value).casefold() in state.casefold()
+            for value in s.get("applicableStates", [])
+        )
+        graph_rule_hits = int(row.get("profile_graph_hits") or 0)
+        graph_profile_bonus = min(25, (12 if category_link else 0) + (10 if state_link else 0) + min(8, graph_rule_hits * 4))
+        profile_score = min(100, profile_score + graph_profile_bonus)
+        s["_popularity"] = int(s.get("beneficiariesCount") or 0)
+        matched_terms = row.get("matched_intent_terms") or []
+        intent_coverage = len(matched_terms) / len(intent_terms) if intent_terms else 0
+        intent_score = round(intent_coverage * 45)
+        history_bonus = min(10, int(row.get("related_views") or 0) * 5)
+        score = min(100, profile_score + intent_score + history_bonus)
+        if rule_result["failed"]:
+            score = min(score, 30)
+        elif rule_result["unknown"]:
+            score = min(score, 85)
+
+        reasons = []
+        if matched_terms:
+            reasons.append(f"Matches your request: {', '.join(matched_terms[:4])}")
+        if rule_result["passed"]:
+            reasons.append(f"Profile matches listed criteria: {', '.join(rule_result['passed'][:3])}")
+        if rule_result["failed"]:
+            reasons.append(f"May not meet: {', '.join(rule_result['failed'][:2])}")
+        if category_link:
+            reasons.append(f"For your beneficiary category: {category}")
+        if state_link:
+            reasons.append(f"Available in {state}")
+        if history_bonus:
+            reasons.append("Related to scheme categories you viewed")
+        if rule_result["unknown"]:
+            reasons.append("Some eligibility details could not be checked from your profile")
+        if not reasons:
+            reasons.append("Suggested from the available scheme and profile information")
+
+        s["_matchScore"] = score
+        s["matchReasons"] = reasons
         schemes.append(s)
 
-    # Sort by blended score, then featured
-    schemes.sort(key=lambda s: (-(s["_matchScore"]), 0 if s.get("isFeatured") else 1))
+    # Relevance and known eligibility drive ranking; popularity only breaks ties.
+    schemes.sort(key=lambda s: (-(s["_matchScore"]), 0 if s.get("isFeatured") else 1, -s["_popularity"]))
 
     # Deduplicate by id
     seen = set()
@@ -493,9 +683,12 @@ async def get_recommendations(
     clean = []
     for s in top:
         ms = s.pop("_matchScore", 60)
-        gs = s.pop("_graphScore", 0)
+        s.pop("_popularity", None)
+        s.pop("beneficiaryCategories", None)
+        s.pop("applicableStates", None)
+        reasons = s.pop("matchReasons", [])
         s["matchScore"] = ms
-        s["graphScore"] = gs
+        s["matchReasons"] = reasons
         clean.append(s)
 
     return {"recommendations": clean}

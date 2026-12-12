@@ -12,8 +12,6 @@ class SchemaParser:
     def _load_schema(self) -> Dict[str, Any]:
         path = os.path.join(SCHEMAS_DIR, f"{self.schema_id}.json")
         if not os.path.exists(path):
-            # Fallback for old schema if name is just public_grievance without .json
-            # Wait, schemas are usually .json
             pass
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)

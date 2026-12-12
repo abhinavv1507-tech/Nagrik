@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowRight, FileStack, MapPinned, Sparkles } from "lucide-react"
+import { ArrowRight, FileStack, Sparkles } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -10,26 +10,22 @@ import { StatusBadge } from "@/components/shared/status-badge"
 import { useApp } from "@/context/app-provider"
 import { listApplications, computeStatusMeta } from "@/services/application-service"
 import { getRecommendedSchemes } from "@/services/scheme-service"
-import { listIssues, statusMeta } from "@/services/issue-service"
-import type { Application, CivicIssue, Scheme } from "@/types"
+import type { Application, Scheme } from "@/types"
 
 export function HomeWidgets() {
   const { session, t } = useApp()
   const citizen = session?.citizen
   const [applications, setApplications] = React.useState<Application[] | null>(null)
   const [schemes, setSchemes] = React.useState<Scheme[] | null>(null)
-  const [issues, setIssues] = React.useState<CivicIssue[] | null>(null)
 
   React.useEffect(() => {
     if (!citizen) return
     listApplications(citizen.id).then(setApplications)
     getRecommendedSchemes(citizen).then(setSchemes)
-    listIssues({ citizenId: citizen.id }).then(setIssues)
   }, [citizen])
 
   const activeApp = applications?.find((a) => a.status !== "approved" && a.status !== "rejected" && a.status !== "disbursed") ?? applications?.[0]
   const topScheme = schemes?.[0]
-  const recentIssue = issues?.[0]
 
   return (
     <div className="space-y-4">
@@ -62,16 +58,6 @@ export function HomeWidgets() {
         )}
       </WidgetCard>
 
-      <WidgetCard icon={MapPinned} title={t.nav.issues} href="/issues" loading={!issues}>
-        {recentIssue ? (
-          <div className="space-y-2">
-            <p className="text-sm font-medium leading-snug">{recentIssue.title}</p>
-            <StatusBadge {...statusMeta(recentIssue.status)} />
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t.widgets.no_issues}</p>
-        )}
-      </WidgetCard>
     </div>
   )
 }

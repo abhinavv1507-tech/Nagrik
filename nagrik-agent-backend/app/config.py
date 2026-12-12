@@ -26,9 +26,8 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     postgres_dsn: str = ""
 
-    # --- Person 1 / Person 3 ---
+    # --- Scheme backend integration ---
     person1_api_base: str = "http://localhost:8001"
-    person3_api_base: str = "http://localhost:8003"
     use_mock_backends: bool = True
 
     # --- n8n ---

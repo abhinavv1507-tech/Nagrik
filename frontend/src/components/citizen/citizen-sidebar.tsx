@@ -1,42 +1,31 @@
 "use client"
 
-import * as React from "react"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import { Building2, LandmarkIcon, Loader2 } from "lucide-react"
+import { usePathname } from "next/navigation"
+import { useRouter } from "next/navigation"
+import { LandmarkIcon } from "lucide-react"
 import { CITIZEN_NAV } from "@/lib/nav-config"
 import { cn } from "@/lib/utils"
 import { useApp } from "@/context/app-provider"
+import { prefetchSchemes } from "@/components/citizen/services/services-client"
 
 export function CitizenSidebar() {
   const pathname = usePathname()
   const router = useRouter()
-  const { login, t } = useApp()
-  const [switching, setSwitching] = React.useState(false)
-
-  const handleSwitchToGov = async () => {
-    setSwitching(true)
-    try {
-      await login("officer")
-      router.push("/gov")
-    } catch {
-      setSwitching(false)
-    }
-  }
+  const { t } = useApp()
 
   const getNavLabel = (href: string, fallback: string) => {
     if (href === "/") return t.nav.ai_assistant
     if (href === "/services") return t.nav.services
     if (href === "/applications") return t.nav.applications
-    if (href === "/issues") return t.nav.issues
     if (href === "/profile") return t.nav.profile
     return fallback
   }
 
   return (
-    <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-card lg:flex">
+    <aside className="hidden w-[248px] shrink-0 flex-col border-r border-border bg-sidebar lg:flex">
       <div className="flex h-16 items-center gap-2 border-b border-border px-5">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <div className="flex size-9 items-center justify-center rounded-xl border border-primary/20 bg-accent text-primary">
           <LandmarkIcon className="size-4.5" />
         </div>
         <div className="leading-tight">
@@ -53,32 +42,18 @@ export function CitizenSidebar() {
             <Link
               key={item.href}
               href={item.href}
+              onMouseEnter={item.href === "/services" ? () => { router.prefetch("/services"); void prefetchSchemes() } : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
-              <Icon className="size-4.5" />
+              <Icon className="size-[19px] stroke-[1.5]" />
               {label}
             </Link>
           )
         })}
       </nav>
-      <div className="border-t border-border p-3">
-        <button
-          type="button"
-          onClick={handleSwitchToGov}
-          disabled={switching}
-          className="flex w-full items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-        >
-          {switching ? (
-            <Loader2 className="size-3.5 animate-spin text-primary" />
-          ) : (
-            <Building2 className="size-3.5 text-primary" />
-          )}
-          <span>{switching ? t.nav.switching_to_gov : t.nav.switch_to_gov}</span>
-        </button>
-      </div>
     </aside>
   )
 }

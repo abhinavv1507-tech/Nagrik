@@ -3,7 +3,7 @@ Assembles the central LangGraph agent.
 
 Flow:
   entry -> router (intent detection)
-        -> responder (may call tools: schemes/complaints/RAG)
+        -> responder (may call tools: schemes/RAG/application assistance)
         -> tools (ToolNode, if the responder requested any)
         -> back to responder if tools were called (standard ReAct loop)
         -> navigation (decide on a structured frontend action)

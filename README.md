@@ -1,8 +1,8 @@
 # Nagrik 🇮🇳
 
-> **AI-powered Digital Citizen Companion — scheme discovery, complaint filing, and application assistance for Indian citizens.**
+> **AI-powered Digital Citizen Companion — government scheme discovery and application assistance for Indian citizens.**
 
-Nagrik lets citizens discover government schemes, file civic complaints, and get application assistance through a natural text or voice conversation, in English, Hindi, Tamil, Marathi, and more.
+Nagrik lets citizens discover government schemes and get application assistance through a natural text or voice conversation, in English, Hindi, Tamil, Marathi, and more.
 
 ---
 
@@ -21,9 +21,8 @@ This opens separate terminal windows for the complete platform:
 
 | Service | Port | Description |
 |---------|------|-------------|
-| Next.js Frontend | http://localhost:3000 | Citizen App + Government Analytics Dashboard |
+| Next.js Frontend | http://localhost:3000 | Citizen services and applications |
 | FastAPI AI Backend | http://127.0.0.1:8000 | Voice & Chatbot Agent, Sarvam STT/TTS |
-| Complaint Microservice | http://localhost:8002 | Person 3 Civic Grievance & SLA Engine |
 
 Open http://localhost:3000 in your browser once services are running.
 
@@ -33,12 +32,8 @@ Open http://localhost:3000 in your browser once services are running.
 > cd nagrik-agent-backend
 > pip install -r requirements.txt
 >
-> # 2. Complaint Backend (Person 3)
-> cd ../backend/complaint_service
-> pip install -r requirements.txt
->
-> # 3. Frontend
-> cd ../../frontend
+> # 2. Frontend
+> cd ../frontend
 > npm install
 > ```
 
@@ -77,15 +72,14 @@ copy nagrik-agent-backend\.env.example nagrik-agent-backend\.env
 ```
 Nagrik/
 ├── nagrik-agent-backend/     # PRIMARY AI backend (FastAPI + LangGraph)
-│   ├── app/api/              # REST endpoints: /chat /chat/voice /complaints /health
+│   ├── app/api/              # REST endpoints: /chat /chat/voice /applications /health
 │   ├── app/graph/            # LangGraph agent: router → responder → tools → navigation
 │   ├── app/rag/              # Tree-RAG retrieval over ChromaDB
 │   ├── app/multilingual/     # Sarvam STT / TTS / translation
 │   └── app/integrations/     # Client stubs for external services
 │
-├── frontend/                 # Next.js citizen & government portal
+├── frontend/                 # Next.js citizen portal
 │
-├── backend/complaint_service/ # Standalone complaint microservice (PostgreSQL, optional)
 ├── ingestion/                # Data pipeline: PDFs → ChromaDB embeddings
 ├── schemes_api/              # Legacy scheme API (not primary)
 └── docs/                     # INTEGRATION_PLAN.md · INTEGRATION_STATUS.md
@@ -94,7 +88,6 @@ Nagrik/
 │   ├── aadhaar_enrolment_form1.json
 │   ├── pan_card_49a.json
 │   ├── voter_id_form6.json
-│   └── public_grievance.json
 │
 ├── scripts/                  # One-off utility & verification scripts
 ├── docs/                     # Output artefacts, sample outputs
@@ -185,7 +178,6 @@ User (Web / Phone)
 | Aadhaar Enrolment / Update (Form 1) | `schemas/aadhaar_enrolment_form1.json` |
 | PAN Card Application (Form 49A) | `schemas/pan_card_49a.json` |
 | Voter Registration (Form 6) | `schemas/voter_id_form6.json` |
-| Public Grievance | `schemas/public_grievance.json` |
 
 New forms can be added by dropping a JSON schema into `schemas/` — no code changes required.
 

@@ -14,11 +14,12 @@ class AgentState(TypedDict, total=False):
     messages: Annotated[list, add_messages]
     session_id: str
     citizen_id: str
+    profile_context: dict[str, Any]
     language: str                     # original language of the citizen's input
     normalized_query: str             # English/pivot text used for routing, RAG, and LLM work
     original_message: str             # raw citizen text before translation/OCR normalization
     intent: Optional[Literal[
-        "scheme_query", "complaint", "application", "status_check", "general"
+        "scheme_query", "application", "status_check", "general"
     ]]
     extracted_fields: dict[str, Any]  # fields pulled from doc understanding / form filling
     extracted_text: str               # OCR/PDF text appended to the graph input

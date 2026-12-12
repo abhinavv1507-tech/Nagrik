@@ -31,6 +31,7 @@ export function ChatComposer({
   onSend,
   onVoiceSend,
   disabled = false,
+  suggestedPrompt,
 }: {
   onSend: (
     text: string,
@@ -38,11 +39,16 @@ export function ChatComposer({
   ) => void
   onVoiceSend?: (voice: VoiceMessage) => void
   disabled?: boolean
+  suggestedPrompt?: string
 }) {
   const { t } = useApp()
   const [value, setValue] = React.useState("")
   const [attachment, setAttachment] =
     React.useState<PendingAttachment | undefined>()
+
+  React.useEffect(() => {
+    if (suggestedPrompt) setValue(suggestedPrompt)
+  }, [suggestedPrompt])
 
   const [isRecording, setIsRecording] = React.useState(false)
   const [recordSeconds, setRecordSeconds] = React.useState(0)

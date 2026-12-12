@@ -237,6 +237,7 @@ async def _run_graph(
     original_message: str,
     extracted_fields: dict | None = None,
     extracted_text: str = "",
+    profile_context: dict | None = None,
 ) -> dict:
     config = {"configurable": {"thread_id": session_id}}
     result = await compiled_graph.ainvoke(
@@ -244,6 +245,7 @@ async def _run_graph(
             "messages": [HumanMessage(content=text)],
             "session_id": session_id,
             "citizen_id": citizen_id,
+            "profile_context": profile_context or {},
             "language": language,
             "normalized_query": text,
             "original_message": original_message,
@@ -316,6 +318,7 @@ async def chat(payload: ChatRequest):
             original_message=normalized["original_text"],
             extracted_fields=attachment_context["extracted_fields"],
             extracted_text=attachment_context["extracted_text"],
+            profile_context=payload.profile_context,
         )
     except Exception as exc:
         logger.error("Graph execution error: %s", repr(exc))
@@ -411,6 +414,7 @@ async def chat_voice(payload: ChatRequest):
             original_message=normalized["original_text"],
             extracted_fields=attachment_context["extracted_fields"],
             extracted_text=attachment_context["extracted_text"],
+            profile_context=payload.profile_context,
         )
     except Exception as exc:
         logger.error("Graph execution error: %s", repr(exc))

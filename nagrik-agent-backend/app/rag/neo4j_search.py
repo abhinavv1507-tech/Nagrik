@@ -10,13 +10,20 @@ Provides:
 """
 import os
 from functools import lru_cache
+from pathlib import Path
 from typing import Optional
+from dotenv import load_dotenv
 from neo4j import GraphDatabase, Driver
 from sentence_transformers import SentenceTransformer
 
-NEO4J_URI      = os.getenv("NEO4J_URI", "neo4j+s://50580f6d.databases.neo4j.io")
-NEO4J_USER     = os.getenv("NEO4J_USER", "50580f6d")
-NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "PUR0KsbQ26WeiRG5ta1557FSE16XwGRdolaFK3-2jBI")
+# Load backend .env first, then workspace-root .env as fallback
+_BACKEND_DIR = Path(__file__).resolve().parents[2]
+load_dotenv(_BACKEND_DIR / ".env")
+load_dotenv(_BACKEND_DIR.parent / ".env")
+
+NEO4J_URI      = os.getenv("NEO4J_URI", "neo4j+ssc://17193a1a.databases.neo4j.io")
+NEO4J_USER     = os.getenv("NEO4J_USER") or os.getenv("NEO4J_USERNAME") or "17193a1a"
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "")
 
 EMBED_MODEL_NAME = "all-MiniLM-L6-v2"
 

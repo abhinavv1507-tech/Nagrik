@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import type { ComponentType } from "react"
-import { Bell, FileText, MapPin, Sparkles, AlertCircle, Settings } from "lucide-react"
+import { Bell, FileText, Sparkles, AlertCircle, Settings } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -16,7 +16,6 @@ import type { NotificationType } from "@/types"
 const ICON_MAP: Record<NotificationType, ComponentType<{ className?: string }>> = {
   "application-update": FileText,
   "document-request": FileText,
-  "issue-update": MapPin,
   "scheme-recommendation": Sparkles,
   system: Settings,
   deadline: AlertCircle,

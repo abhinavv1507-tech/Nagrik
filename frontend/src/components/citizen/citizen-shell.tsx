@@ -7,6 +7,7 @@ import { useApp } from "@/context/app-provider"
 import { CitizenSidebar } from "./citizen-sidebar"
 import { CitizenTopbar } from "./citizen-topbar"
 import { CitizenBottomNav } from "./citizen-bottom-nav"
+import { prefetchSchemes } from "@/components/citizen/services/services-client"
 
 export function CitizenShell({ children }: { children: React.ReactNode }) {
   const [isMounted, setIsMounted] = React.useState(false)
@@ -15,6 +16,7 @@ export function CitizenShell({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     setIsMounted(true)
+    void prefetchSchemes()
   }, [])
 
   React.useEffect(() => {
@@ -39,13 +41,15 @@ export function CitizenShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-svh bg-background">
-      <CitizenSidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <CitizenTopbar />
-        <main className="flex-1 pb-20 lg:pb-0">{children}</main>
+    <div className="min-h-svh overflow-hidden bg-[radial-gradient(ellipse_at_50%_12%,var(--cream),transparent_28%),radial-gradient(ellipse_at_5%_10%,var(--lavender),transparent_42%),radial-gradient(ellipse_at_95%_80%,var(--periwinkle),transparent_40%),var(--bg)] p-3 sm:p-5 lg:p-6">
+      <div className="app-glass-shell mx-auto flex h-[calc(100svh-3rem)] min-h-0 max-w-[1800px] overflow-hidden">
+        <CitizenSidebar />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <CitizenTopbar />
+          <main className="min-h-0 flex-1 overflow-hidden pb-20 lg:pb-0">{children}</main>
+        </div>
+        <CitizenBottomNav />
       </div>
-      <CitizenBottomNav />
     </div>
   )
 }

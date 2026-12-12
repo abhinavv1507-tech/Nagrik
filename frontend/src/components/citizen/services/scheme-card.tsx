@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight, Star, Users, CheckCircle2 } from "lucide-react"
+import { ArrowRight, Star, Users, Sparkles } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { formatCompactNumber } from "@/lib/format"
@@ -15,7 +15,7 @@ export function SchemeCard({ scheme, matchScore }: { scheme: Scheme; matchScore?
         </div>
         {matchScore !== undefined && (
           <Badge className="gap-1 bg-success/15 text-success border-success/20 hover:bg-success/15">
-            <CheckCircle2 className="size-3" /> {matchScore}% match
+            <Sparkles className="size-3" /> {matchScore}% relevance
           </Badge>
         )}
       </div>
@@ -30,6 +30,12 @@ export function SchemeCard({ scheme, matchScore }: { scheme: Scheme; matchScore?
         </Link>
         <p className="line-clamp-2 text-xs text-muted-foreground">{scheme.shortDescription}</p>
       </div>
+
+      {scheme.matchReasons?.length ? (
+        <p className="line-clamp-2 rounded-lg bg-muted/60 px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground" aria-label="Why this scheme was recommended">
+          {scheme.matchReasons.slice(0, 2).join(" · ")}
+        </p>
+      ) : null}
 
       <div className="mt-auto flex items-center justify-between pt-2 text-xs text-muted-foreground">
         <span className="font-medium text-foreground">{scheme.benefitAmount ?? scheme.benefitType}</span>

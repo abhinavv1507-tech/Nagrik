@@ -1,6 +1,5 @@
 """
-End-to-end scripted conversations covering the 4 canonical demo flows:
-scheme query, complaint filing, application creation, status check.
+End-to-end scripted conversations covering scheme queries and application status.
 Run this exact file, unmodified, on both LLM_PROVIDER=openrouter and
 LLM_PROVIDER=gemini before the demo (per Milestone 6 DoD).
 """
@@ -10,8 +9,7 @@ from app.graph.build_graph import compiled_graph
 
 SCENARIOS = [
     ("scheme", "What government schemes exist for artisans?", "scheme_query"),
-    ("complaint", "There is a broken streetlight on my road.", "complaint"),
-    ("status", "What is the status of my complaint cmp_abc123?", "status_check"),
+    ("status", "What is the status of my application APP-abc123?", "status_check"),
 ]
 
 

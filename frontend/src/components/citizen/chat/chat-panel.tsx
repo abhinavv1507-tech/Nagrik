@@ -4,15 +4,18 @@ import * as React from "react"
 import { LandmarkIcon } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { sendMessage, sendVoiceMessage, type BackendNavigationAction } from "@/services/chat-service"
+import { rememberRecommendationIntent } from "@/services/scheme-service"
 import type { ChatMessage } from "@/types"
 import { ChatMessageBubble } from "./chat-message-bubble"
 import { ChatComposer, type PendingAttachment } from "./chat-composer"
 import { useApp } from "@/context/app-provider"
+import { cn } from "@/lib/utils"
 import { ttsPlayer } from "@/lib/tts-player"
 
 // ─── Stable session helpers ───────────────────────────────────────────────────
 
 const SESSION_STORAGE_KEY = "nagrik.chat.session_id"
+const conversations = new Map<string, ChatMessage[]>()
 
 function getOrCreateSessionId(): string {
   if (typeof window === "undefined") return `sess_${Date.now()}`
@@ -53,11 +56,6 @@ function getSuggestedActionFromNavigation(
         }
       }
       return null
-    case "open_complaint_status":
-      return {
-        label: "View Grievance Status",
-        href: "/issues",
-      }
     case "open_profile":
       return {
         label: "View Profile",
@@ -106,12 +104,24 @@ function makeErrorMessage(error: unknown): string {
 
 // ─── ChatPanel ────────────────────────────────────────────────────────────────
 
-export function ChatPanel() {
+export function ChatPanel({ suggestedPrompt, onConversationChange }: { suggestedPrompt?: string; onConversationChange?: (started: boolean) => void }) {
   const { session, language, t } = useApp()
+  const conversationKey = `${session?.citizen?.id ?? "frontend-citizen"}:${language}`
 
-  const [messages, setMessages] = React.useState<ChatMessage[]>([
-    createWelcomeMessage(t.chat.welcome_message),
-  ])
+  const [messages, setMessages] = React.useState<ChatMessage[]>(() =>
+    conversations.get(conversationKey) ?? [createWelcomeMessage(t.chat.welcome_message)],
+  )
+
+  // ChatPanel unmounts when navigating to another route. Keep its transcript
+  // in a tab-local module cache so returning to the assistant restores it.
+  React.useEffect(() => {
+    conversations.set(conversationKey, messages)
+  }, [conversationKey, messages])
+
+  React.useEffect(() => {
+    const latestTopicMessage = [...messages].reverse().find((message) => message.role === "user")
+    if (latestTopicMessage) rememberRecommendationIntent(latestTopicMessage.content, session?.citizen?.id ?? "frontend-citizen", session?.citizen)
+  }, [conversationKey, messages, session?.citizen?.id])
 
   // Update welcome message if only welcome message exists when language changes
   React.useEffect(() => {
@@ -126,6 +136,10 @@ export function ChatPanel() {
   const [isTyping, setIsTyping] = React.useState(false)
   const scrollRef = React.useRef<HTMLDivElement>(null)
   const idCounter = React.useRef(0)
+
+  React.useEffect(() => {
+    onConversationChange?.(messages.length > 1)
+  }, [messages.length, onConversationChange])
 
   // Stable session ID — persists across navigation within the same tab session
   const sessionIdRef = React.useRef<string>("")
@@ -144,6 +158,7 @@ export function ChatPanel() {
 
   async function handleSend(text: string, attachment?: PendingAttachment) {
     if (!text.trim() && !attachment) return
+    rememberRecommendationIntent(text, citizenId, session?.citizen)
 
     idCounter.current += 1
     const userMsg: ChatMessage = {
@@ -163,6 +178,15 @@ export function ChatPanel() {
         citizenId,
         language,
         attachment,
+        session?.citizen ? {
+          state: session.citizen.address.state,
+          category: session.citizen.category,
+          income: session.citizen.income,
+          dob: session.citizen.dob,
+          gender: session.citizen.gender,
+          occupation: session.citizen.occupation,
+          familySize: session.citizen.familySize,
+        } : undefined,
       )
       const suggestedAction = getSuggestedActionFromNavigation(result.navigation)
       const assistantMsg: ChatMessage = {
@@ -215,6 +239,7 @@ export function ChatPanel() {
           ...(suggestedAction ? [suggestedAction] : []),
         ],
       }
+      if (result.userMessage?.content) rememberRecommendationIntent(result.userMessage.content, citizenId, session?.citizen)
       setMessages((prev) => [
         ...prev,
         ...(result.userMessage ? [result.userMessage] : []),
@@ -248,7 +273,10 @@ export function ChatPanel() {
       {/* Messages */}
       <div
         ref={scrollRef}
-        className="flex-1 space-y-5 overflow-y-auto px-1 py-2"
+        className={cn(
+          "flex min-h-0 flex-1 flex-col space-y-5 overflow-y-auto px-1 py-2",
+          messages.length === 1 && !isTyping && "items-center justify-center",
+        )}
       >
         {messages.map((message) => (
           <ChatMessageBubble key={message.id} message={message} />
@@ -276,11 +304,12 @@ export function ChatPanel() {
       </div>
 
       {/* Composer */}
-      <div className="border-t border-border bg-background pt-3">
+      <div className="shrink-0 border-t border-border/70 bg-transparent pt-3">
         <ChatComposer
           onSend={handleSend}
           onVoiceSend={handleVoiceSend}
           disabled={isTyping}
+          suggestedPrompt={suggestedPrompt}
         />
         <p className="mt-2 text-center text-[11px] text-muted-foreground">
           {t.chat.disclaimer}

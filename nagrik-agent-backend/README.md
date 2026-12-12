@@ -75,11 +75,10 @@ Milestone 6 definition of done.
 - `app/graph/nodes/doc_understanding.py` — image/document field extraction, merges into `extracted_fields`.
 - `app/multilingual/language_boundary.py` — STT/translate in, translate/TTS out. Sits OUTSIDE the core graph so intent detection/tools/RAG stay language-agnostic.
 - `app/rag/` — Tree-RAG: hierarchy-aware chunking (ministry → department → scheme), Chroma storage, hierarchical + vector retrieval, honest "not found" instead of hallucination.
-- `app/integrations/person1_client.py`, `person3_client.py` — HTTP clients with a `USE_MOCK_BACKENDS` switch so you're never blocked waiting on their real APIs.
+- `app/integrations/person1_client.py` — optional scheme-backend HTTP client with a `USE_MOCK_BACKENDS` switch.
 
 ## Known gaps / TODOs before demo
 
 - `app/voice/twilio_webhook.py` is a stub — fill in if time allows after the core text/voice-over-web flow is solid.
 - Confirm exact Sarvam API request/response shape against current docs (`app/multilingual/sarvam_client.py` has a note on this) — API versions can change field names.
-- Agree the `citizen_id`/`session_id` format with Person 1 & 3 and update `person1_client.py`/`person3_client.py` once their real endpoints are live (flip `USE_MOCK_BACKENDS=false`).
-- Decide complaint-classification ownership with Person 3 (recommendation: this agent extracts raw fields only; Person 3's backend classifies/routes — already reflected in `complaint_tools.py`'s docstring).
+- Agree the `citizen_id`/`session_id` format with the scheme backend and update `person1_client.py` when its endpoint is live (flip `USE_MOCK_BACKENDS=false`).

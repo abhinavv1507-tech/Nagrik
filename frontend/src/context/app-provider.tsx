@@ -3,13 +3,14 @@
 import * as React from "react"
 import type { AppNotification, AuthSession, LanguageCode, UserRole } from "@/types"
 import * as authService from "@/services/auth-service"
+import type { CitizenBasics } from "@/services/auth-service"
 import * as notificationService from "@/services/notification-service"
 import { getTranslation, type TranslationDictionary } from "@/lib/i18n"
 
 interface AppContextValue {
   session: AuthSession | null
   isAuthLoading: boolean
-  login: (role: UserRole) => Promise<void>
+  login: (basics?: Partial<CitizenBasics>) => Promise<void>
   logout: () => void
   language: LanguageCode
   setLanguage: (lang: LanguageCode) => void
@@ -26,6 +27,7 @@ const AppContext = React.createContext<AppContextValue | null>(null)
 
 const SESSION_KEY = "nagrik.session.role"
 const LANGUAGE_KEY = "nagrik.language"
+const PROFILE_KEY = "nagrik.session.profile"
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = React.useState<AuthSession | null>(null)
@@ -42,7 +44,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration-safe restore, see above
     if (storedLang) setLanguageState(storedLang)
     if (storedRole) {
-      authService.login(storedRole).then((s) => {
+      let storedProfile: Partial<CitizenBasics> | undefined
+      try { storedProfile = JSON.parse(window.localStorage.getItem(PROFILE_KEY) ?? "null") ?? undefined } catch { storedProfile = undefined }
+      authService.login(storedProfile).then((s) => {
         setSession(s)
         setIsAuthLoading(false)
       })
@@ -63,16 +67,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (session) refreshNotifications()
   }, [session, refreshNotifications])
 
-  const login = React.useCallback(async (role: UserRole) => {
-    const s = await authService.login(role)
+  const login = React.useCallback(async (basics?: Partial<CitizenBasics>) => {
+    const s = await authService.login(basics)
     setSession(s)
-    if (typeof window !== "undefined") window.localStorage.setItem(SESSION_KEY, role)
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(SESSION_KEY, "citizen")
+      if (basics && s.citizen) window.localStorage.setItem(PROFILE_KEY, JSON.stringify(s.citizen))
+    }
   }, [])
 
   const logout = React.useCallback(() => {
     setSession(null)
     setNotifications([])
     if (typeof window !== "undefined") window.localStorage.removeItem(SESSION_KEY)
+    if (typeof window !== "undefined") window.localStorage.removeItem(PROFILE_KEY)
   }, [])
 
   const setLanguage = React.useCallback((lang: LanguageCode) => {

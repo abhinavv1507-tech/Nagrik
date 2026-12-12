@@ -5,11 +5,7 @@ export interface TranslationDictionary {
     ai_assistant: string
     services: string
     applications: string
-    issues: string
     profile: string
-    switch_to_gov: string
-    switching_to_gov: string
-    switch_to_citizen: string
   }
   topbar: {
     search_placeholder: string
@@ -47,10 +43,8 @@ export interface TranslationDictionary {
   widgets: {
     recommended_schemes: string
     active_applications: string
-    reported_issues: string
     view_all: string
     no_applications: string
-    no_issues: string
   }
   services: {
     explore_title: string
@@ -70,11 +64,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       ai_assistant: "AI Assistant",
       services: "Government Services",
       applications: "My Applications",
-      issues: "Civic Issues",
       profile: "Profile & Vault",
-      switch_to_gov: "Switch to Government Portal",
-      switching_to_gov: "Switching to Gov...",
-      switch_to_citizen: "Switch to Citizen Portal",
     },
     topbar: {
       search_placeholder: "Search NAGRIK...",
@@ -88,10 +78,10 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     },
     chat: {
       greeting: "Namaste",
-      subtitle: "Ask anything about schemes, applications, or civic issues.",
+      subtitle: "Ask anything about schemes or applications.",
       welcome_message:
-        "Namaste! I'm your NAGRIK AI assistant. I can help you discover government schemes, check eligibility, fill out applications, track their status, or report a civic issue — in text or voice. What would you like help with today?",
-      placeholder: "Ask about schemes, applications, or report an issue...",
+        "Namaste! I'm your NAGRIK AI assistant. I can help you discover government schemes, check eligibility, fill out applications, and track their status — in text or voice. What would you like help with today?",
+      placeholder: "Ask about schemes or applications...",
       disclaimer: "NAGRIK AI can make mistakes. Always verify critical information from official sources.",
       listen: "Listen",
       pause: "Pause",
@@ -108,15 +98,13 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       view_details: "View Scheme Details",
       compare: "Compare Schemes",
       apply: "Apply for Scheme",
-      check_status: "View Grievance Status",
+      check_status: "Check Application Status",
     },
     widgets: {
       recommended_schemes: "Recommended For You",
       active_applications: "Active Applications",
-      reported_issues: "Reported Civic Issues",
       view_all: "View all",
       no_applications: "No active applications",
-      no_issues: "No open civic issues",
     },
     services: {
       explore_title: "Government Services",
@@ -135,11 +123,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       ai_assistant: "एआई सहायक",
       services: "सरकारी सेवाएं",
       applications: "मेरे आवेदन",
-      issues: "नागरिक समस्याएं",
       profile: "प्रोफ़ाइल और वॉल्ट",
-      switch_to_gov: "सरकारी पोर्टल पर जाएं",
-      switching_to_gov: "सरकारी पोर्टल लोड हो रहा है...",
-      switch_to_citizen: "नागरिक पोर्टल पर जाएं",
     },
     topbar: {
       search_placeholder: "नागरिक में खोजें...",
@@ -178,10 +162,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     widgets: {
       recommended_schemes: "आपके लिए अनुशंसित",
       active_applications: "सक्रिय आवेदन",
-      reported_issues: "दर्ज की गई समस्याएं",
       view_all: "सभी देखें",
       no_applications: "कोई सक्रिय आवेदन नहीं है",
-      no_issues: "कोई खुली समस्या नहीं है",
     },
     services: {
       explore_title: "सरकारी सेवाएं",
@@ -200,11 +182,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       ai_assistant: "এআই সহকারী",
       services: "সরকারি সেবা",
       applications: "আমার আবেদন",
-      issues: "নাগরিক সমস্যা",
       profile: "প্রোফাইল এবং ভল্ট",
-      switch_to_gov: "সরকারি পোর্টালে যান",
-      switching_to_gov: "সরকারি পোর্টাল লোড হচ্ছে...",
-      switch_to_citizen: "নাগরিক পোর্টালে যান",
     },
     topbar: {
       search_placeholder: "নাগরিকে অনুসন্ধান করুন...",
@@ -243,10 +221,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     widgets: {
       recommended_schemes: "আপনার জন্য প্রস্তাবিত",
       active_applications: "সক্রিয় আবেদন",
-      reported_issues: "নাগরিক সমস্যা",
       view_all: "সব দেখুন",
       no_applications: "কোনো সক্রিয় আবেদন নেই",
-      no_issues: "কোনো সমস্যা নেই",
     },
     services: {
       explore_title: "সরকারি সেবা",
@@ -265,11 +241,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       ai_assistant: "AI உதவியாளர்",
       services: "அரசு சேவைகள்",
       applications: "என் விண்ணப்பங்கள்",
-      issues: "குடிமைப் பிரச்சனைகள்",
       profile: "சுயவிவரம் & வால்ட்",
-      switch_to_gov: "அரசு போர்ட்டலுக்கு மாறவும்",
-      switching_to_gov: "அரசு போர்டல் மாறுகிறது...",
-      switch_to_citizen: "குடிமக்கள் போர்ட்டலுக்கு மாறவும்",
     },
     topbar: {
       search_placeholder: "NAGRIK-ல் தேடவும்...",
@@ -308,10 +280,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     widgets: {
       recommended_schemes: "உங்களுக்காக பரிந்துரைக்கப்படுகிறது",
       active_applications: "செயலில் உள்ள விண்ணப்பங்கள்",
-      reported_issues: "பதிவு செய்யப்பட்ட பிரச்சனைகள்",
       view_all: "அனைத்தையும் காண்க",
       no_applications: "விண்ணப்பங்கள் எதுவும் இல்லை",
-      no_issues: "பிரச்சனைகள் எதுவும் இல்லை",
     },
     services: {
       explore_title: "அரசு சேவைகள்",
@@ -330,11 +300,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       ai_assistant: "AI సహాయకుడు",
       services: "ప్రభుత్వ సేవలు",
       applications: "నా దరఖాస్తులు",
-      issues: "పౌర సమస్యలు",
       profile: "ప్రొఫైల్ & వాల్ట్",
-      switch_to_gov: "ప్రభుత్వ పోర్టల్‌కు మారండి",
-      switching_to_gov: "ప్రభుత్వ పోర్టల్ మారుతోంది...",
-      switch_to_citizen: "పౌరుల పోర్టల్‌కు మారండి",
     },
     topbar: {
       search_placeholder: "NAGRIK లో శోధించండి...",
@@ -373,10 +339,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     widgets: {
       recommended_schemes: "మీ కోసం సిఫార్సు చేయబడింది",
       active_applications: "క్రియాశీల దరఖాస్తులు",
-      reported_issues: "నమోదైన సమస్యలు",
       view_all: "అన్నీ చూడండి",
       no_applications: "దరఖాస్తులు లేవు",
-      no_issues: "సమస్యలు లేవు",
     },
     services: {
       explore_title: "ప్రభుత్వ సేవలు",
@@ -395,11 +359,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       ai_assistant: "एआय सहाय्यक",
       services: "शासकीय सेवा",
       applications: "माझे अर्ज",
-      issues: "नागरी समस्या",
       profile: "प्रोफाइल आणि व्हॉल्ट",
-      switch_to_gov: "शासकीय पोर्टलवर जा",
-      switching_to_gov: "शासकीय पोर्टल लोड होत आहे...",
-      switch_to_citizen: "नागरिक पोर्टलवर जा",
     },
     topbar: {
       search_placeholder: "नागरिक मध्ये शोधा...",
@@ -438,10 +398,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     widgets: {
       recommended_schemes: "तुमच्यासाठी शिफारस केलेले",
       active_applications: "सक्रिय अर्ज",
-      reported_issues: "नोंदवलेल्या समस्या",
       view_all: "सर्व पहा",
       no_applications: "सक्रिय अर्ज नाहीत",
-      no_issues: "समस्या नाहीत",
     },
     services: {
       explore_title: "शासकीय सेवा",
@@ -460,11 +418,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       ai_assistant: "AI સહાયક",
       services: "સરકારી સેવાઓ",
       applications: "મારી અરજીઓ",
-      issues: "નાગરિક સમસ્યાઓ",
       profile: "પ્રોફાઇલ અને વૉલ્ટ",
-      switch_to_gov: "સરકારી પોર્ટલ પર જાઓ",
-      switching_to_gov: "સરકારી પોર્ટલ લોડ થઈ રહ્યું છે...",
-      switch_to_citizen: "નાગરિક પોર્ટલ પર જાઓ",
     },
     topbar: {
       search_placeholder: "NAGRIK માં શોધો...",
@@ -503,10 +457,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     widgets: {
       recommended_schemes: "તમારા માટે ભલામણ કરેલ",
       active_applications: "સક્રિય અરજીઓ",
-      reported_issues: "નોંધાયેલી સમસ્યાઓ",
       view_all: "બધું જુઓ",
       no_applications: "કોઈ સક્રિય અરજી નથી",
-      no_issues: "કોઈ સમસ્યા નથી",
     },
     services: {
       explore_title: "સરકારી સેવાઓ",
@@ -525,11 +477,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       ai_assistant: "AI ಸಹಾಯಕ",
       services: "ಸರ್ಕಾರಿ ಸೇವೆಗಳು",
       applications: "ನನ್ನ ಅರ್ಜಿಗಳು",
-      issues: "ನಾಗರಿಕ ಸಮಸ್ಯೆಗಳು",
       profile: "ಪ್ರೊಫೈಲ್ ಮತ್ತು ವಾಲ್ಟ್",
-      switch_to_gov: "ಸರ್ಕಾರಿ ಪೋರ್ಟಲ್‌ಗೆ ಬದಲಿಸಿ",
-      switching_to_gov: "ಸರ್ಕಾರಿ ಪೋರ್ಟಲ್ ತೆರೆಯಲಾಗುತ್ತಿದೆ...",
-      switch_to_citizen: "ನಾಗರಿಕ ಪೋರ್ಟಲ್‌ಗೆ ಬದಲಿಸಿ",
     },
     topbar: {
       search_placeholder: "NAGRIK ನಲ್ಲಿ ಹುಡುಕಿ...",
@@ -568,10 +516,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
     widgets: {
       recommended_schemes: "ನಿಮಗಾಗಿ ಶಿಫಾರಸು ಮಾಡಲಾಗಿದೆ",
       active_applications: "ಸಕ್ರಿಯ ಅರ್ಜಿಗಳು",
-      reported_issues: "ವರದಿ ಮಾಡಿದ ಸಮಸ್ಯೆಗಳು",
       view_all: "ಎಲ್ಲವನ್ನೂ ವೀಕ್ಷಿಸಿ",
       no_applications: "ಯಾವುದೇ ಅರ್ಜಿಗಳಿಲ್ಲ",
-      no_issues: "ಯಾವುದೇ ಸಮಸ್ಯೆಗಳಿಲ್ಲ",
     },
     services: {
       explore_title: "ಸರ್ಕಾರಿ ಸೇವೆಗಳು",

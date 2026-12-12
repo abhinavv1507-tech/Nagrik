@@ -4,10 +4,10 @@ export type StatusTone = "default" | "success" | "warning" | "destructive" | "in
 
 const TONE_CLASSES: Record<StatusTone, string> = {
   default: "bg-muted text-muted-foreground border-transparent",
-  success: "bg-success/15 text-success border-success/20 dark:text-success",
+  success: "bg-success/15 text-success border-success/20 ",
   warning: "bg-warning/20 text-warning-foreground border-warning/30",
   destructive: "bg-destructive/10 text-destructive border-destructive/20",
-  info: "bg-info/12 text-info border-info/20 dark:text-info",
+  info: "bg-info/12 text-info border-info/20 ",
 }
 
 const DOT_CLASSES: Record<StatusTone, string> = {
