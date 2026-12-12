@@ -11,10 +11,9 @@ Provides:
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 from dotenv import load_dotenv
 from neo4j import GraphDatabase, Driver
-from sentence_transformers import SentenceTransformer
 
 # Load backend .env first, then workspace-root .env as fallback
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -28,7 +27,7 @@ NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "")
 EMBED_MODEL_NAME = "all-MiniLM-L6-v2"
 
 _driver: Optional[Driver] = None
-_model: Optional[SentenceTransformer] = None
+_model: Optional[Any] = None
 
 
 def get_driver() -> Driver:
@@ -46,8 +45,41 @@ def get_driver() -> Driver:
 
 
 @lru_cache(maxsize=1)
-def get_model() -> SentenceTransformer:
+def get_model():
+    from sentence_transformers import SentenceTransformer
     return SentenceTransformer(EMBED_MODEL_NAME)
+
+
+def _should_use_local_embeddings() -> bool:
+    """Skip loading PyTorch/SentenceTransformer on memory-constrained Render Free instances."""
+    if os.getenv("DISABLE_LOCAL_EMBEDDINGS", "").lower() in ("1", "true", "yes"):
+        return False
+    if os.getenv("RENDER", "").lower() == "true" and os.getenv("ENABLE_LOCAL_EMBEDDINGS", "").lower() not in ("1", "true", "yes"):
+        return False
+    return True
+
+
+KEYWORD_SEARCH_CYPHER = """
+MATCH (s:Scheme)
+WHERE any(kw IN $keywords WHERE toLower(coalesce(s.name, '')) CONTAINS kw OR toLower(coalesce(s.summary, '')) CONTAINS kw)
+OPTIONAL MATCH (s)-[:HAS_RULE]->(r:EligibilityRule)
+OPTIONAL MATCH (s)<-[:OFFERS]-(dept:Department)<-[:HAS_DEPARTMENT]-(min:Ministry)
+WITH s,
+     size([kw IN $keywords WHERE toLower(coalesce(s.name, '')) CONTAINS kw OR toLower(coalesce(s.summary, '')) CONTAINS kw]) AS hits,
+     collect({field: r.field, operator: r.operator, value: r.value}) AS rules,
+     head(collect(dept.name)) AS department,
+     head(collect(min.name)) AS ministry
+RETURN s.id          AS scheme_id,
+       s.name        AS scheme_name,
+       s.summary     AS summary,
+       s.source_url  AS source_url,
+       department,
+       ministry,
+       toFloat(hits) / toFloat(size($keywords)) AS score,
+       rules
+ORDER BY hits DESC, s.name ASC
+LIMIT $top_k
+"""
 
 
 # ── Vector search ─────────────────────────────────────────────────────────────
@@ -91,11 +123,44 @@ RETURN
 """
 
 
+def _keyword_search(query: str, top_k: int = 8) -> list[dict]:
+    """Lightweight Neo4j keyword search fallback that avoids loading PyTorch."""
+    global _driver
+    keywords = [w.strip().lower() for w in query.split() if len(w.strip()) >= 3][:8]
+    if not keywords:
+        keywords = [query.strip().lower()] if query.strip() else []
+    if not keywords:
+        return []
+    for attempt in range(2):
+        driver = get_driver()
+        try:
+            with driver.session() as session:
+                result = session.run(KEYWORD_SEARCH_CYPHER, keywords=keywords, top_k=top_k)
+                return [dict(r) for r in result]
+        except Exception as e:
+            print(f"[neo4j_search] keyword_search attempt {attempt+1} error: {e}")
+            try:
+                if _driver:
+                    _driver.close()
+            except Exception:
+                pass
+            _driver = None
+    return []
+
+
 def vector_search(query: str, top_k: int = 8) -> list[dict]:
     """Semantic vector search over Neo4j scheme embeddings with retry on reconnect."""
     global _driver
-    model = get_model()
-    query_vector = model.encode(query, normalize_embeddings=True).tolist()
+    if not _should_use_local_embeddings():
+        return _keyword_search(query, top_k=top_k)
+
+    try:
+        model = get_model()
+        query_vector = model.encode(query, normalize_embeddings=True).tolist()
+    except Exception as e:
+        print(f"[neo4j_search] embedding model load failed ({e}), falling back to keyword search")
+        return _keyword_search(query, top_k=top_k)
+
     for attempt in range(2):
         driver = get_driver()
         try:
