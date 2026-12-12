@@ -1,0 +1,8 @@
+import React, { useState } from "react";
+import { ScrollView, View, Pressable, Text } from "react-native";
+import { useQuery } from "@tanstack/react-query";
+import { getSchemes } from "@/services/api/schemes";
+import { useTheme } from "@/constants/theme";
+import { Body, Label, Panel, Screen } from "@/components/ui";
+
+export default function Compare(){const t=useTheme();const q=useQuery({queryKey:["schemes","compare"],queryFn:()=>getSchemes()});const [ids,setIds]=useState<string[]>([]);const schemes=(q.data?.schemes||[]).filter(s=>ids.includes(s.id));function toggle(id:string){setIds(old=>old.includes(id)?old.filter(x=>x!==id):old.length<3?[...old,id]:old)}const rows:[string,(s:typeof schemes[number])=>string][]=[["Category",s=>s.category],["Level",s=>s.level],["Benefit",s=>s.benefitAmount||s.benefitType||"—"],["Department",s=>s.department||"—"],["Ministry",s=>s.ministry||"—"]];return <Screen><ScrollView contentContainerStyle={{padding:18,gap:12}}><Label size={26}>Compare schemes</Label><Body>Select up to three schemes. Tap a selected scheme to remove it.</Body><View style={{gap:10}}>{(q.data?.schemes||[]).map(s=><Pressable key={s.id} onPress={()=>toggle(s.id)}><Panel style={{borderColor:ids.includes(s.id)?t.accent:t.border}}><Label>{ids.includes(s.id)?"✓  ":"＋  "}{s.title}</Label><Body>{s.category} · {s.level}</Body></Panel></Pressable>)}</View>{schemes.length>0&&<Panel style={{gap:12}}><Label>Side-by-side</Label>{rows.map(([label,value])=><View key={label} style={{borderTopWidth:1,borderColor:t.border,paddingTop:8,gap:6}}><Body>{label}</Body>{schemes.map(s=><Text key={s.id} style={{color:t.text}}>{value(s)}</Text>)}</View>)}</Panel>}</ScrollView></Screen>}

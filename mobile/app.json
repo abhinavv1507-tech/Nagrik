@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "NAGRIK",
+    "slug": "nagrik-mobile",
+    "scheme": "nagrik",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "expo-router",
+      ["expo-secure-store", { "configureAndroidBackup": true }],
+      ["expo-image-picker", { "photosPermission": "Choose a document or image to share with NAGRIK AI.", "cameraPermission": "Take a photo to share with NAGRIK AI." }],
+      "expo-document-picker",
+      "expo-audio"
+    ],
+    "experiments": { "typedRoutes": true },
+    "android": { "package": "in.nagrik.app" },
+    "ios": { "bundleIdentifier": "in.nagrik.app", "supportsTablet": true }
+  }
+}
