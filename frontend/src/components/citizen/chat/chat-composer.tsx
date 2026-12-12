@@ -120,9 +120,8 @@ export function ChatComposer({
       recorder.onstop = async () => {
         stream.getTracks().forEach((track) => track.stop())
 
-        const duration = Math.floor(
-          (Date.now() - recordingStartRef.current) / 1000,
-        )
+        const durationMs = Date.now() - recordingStartRef.current
+        const duration = Math.max(1, Math.round(durationMs / 1000))
 
         const blob = new Blob(
           audioChunksRef.current,
@@ -136,11 +135,11 @@ export function ChatComposer({
         audioChunksRef.current = []
 
         if (
-          duration <= 0 ||
+          durationMs < 300 ||
           blob.size === 0
         ) {
           setIsProcessingVoice(false)
-          alert("Recording was too short. Please hold the button and speak clearly.")
+          alert("Recording was too short. Please click the mic, speak clearly, and then stop.")
           return
         }
 
@@ -150,7 +149,7 @@ export function ChatComposer({
           const audioBase64 =
             await blobToBase64(blob)
 
-          onVoiceSend?.({
+          await onVoiceSend?.({
             audioBase64,
             mimeType: blob.type,
             duration,

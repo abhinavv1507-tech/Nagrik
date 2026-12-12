@@ -192,7 +192,9 @@ async def _transcribe_with_gemini(
 
     logger = logging.getLogger(__name__)
 
-    if not settings.gemini_api_key:
+    from app.llm.providers.gemini import get_next_gemini_key
+    api_key = settings.gemini_api_key or get_next_gemini_key()
+    if not api_key:
         raise ValueError("No speech recognition service or API key is available.")
 
     audio_bytes = base64.b64decode(audio_base64)
@@ -202,15 +204,12 @@ async def _transcribe_with_gemini(
 
     logger.info("Transcribing audio via Gemini multimodal API (mime: %s, bytes: %d)", clean_mime, len(audio_bytes))
 
-    client = genai.Client(api_key=settings.gemini_api_key)
+    client = genai.Client(api_key=api_key)
     prompt = (
-        "You are an Indian civic governance speech recognition engine. "
-        "Listen to this audio recording of a citizen speaking. "
-        "Transcribe exactly what they say verbatim in the original spoken language "
-        "(e.g., Hindi, English, Hinglish, Bengali, Tamil, Telugu, Marathi, Kannada, etc.). "
-        "If there is speech, return ONLY the exact transcript text. "
-        "Do NOT translate, do NOT summarize, and do NOT add any quotation marks, explanations, or metadata. "
-        "If the audio has no speech (only silence or static), output: SILENCE"
+        "Transcribe the human speech in this audio verbatim in its original spoken language "
+        "(e.g., Hindi, English, Hinglish, Bengali, Tamil, Telugu, Marathi, Kannada, Gujarati). "
+        "Return ONLY the exact spoken words, with no quotes, summaries, or explanations. "
+        "Do NOT guess or invent words. If the audio is silent, noise-only, or unintelligible, return ONLY: SILENCE"
     )
     if declared_language and declared_language not in ("auto", "unknown", "detect"):
         prompt += f" Citizen preferred language: {declared_language}."
@@ -259,7 +258,9 @@ async def normalize_incoming(
     # ---------------------------------------------------------
     if audio_base64:
         stt_result = None
+        sarvam_attempted = False
         if settings.sarvam_api_key:
+            sarvam_attempted = True
             try:
                 stt_result = await sarvam_client.speech_to_text(
                     audio_base64,
@@ -273,7 +274,9 @@ async def normalize_incoming(
                     repr(sarvam_err),
                 )
 
-        if not stt_result or not stt_result.get("transcript"):
+        # Only fall back to Gemini if Sarvam was skipped or failed with an error;
+        # if Sarvam succeeded and returned empty transcript, it was silence.
+        if stt_result is None:
             stt_result = await _transcribe_with_gemini(
                 audio_base64=audio_base64,
                 mime_type=mime_type,
@@ -283,7 +286,11 @@ async def normalize_incoming(
         transcript = (stt_result.get("transcript") or "").strip()
 
         if not transcript:
-            raise ValueError("Speech-to-text returned an empty transcript.")
+            raise ValueError(
+                "Could not detect any speech in the recording. Please try speaking again."
+                if sarvam_attempted
+                else "Speech-to-text returned an empty transcript."
+            )
 
         detected_language = (
             stt_result.get("detected_language")

@@ -31,6 +31,41 @@ class SarvamUnavailableError(RuntimeError):
 # the correct codec can be sent to give the API the ability to decode
 # formats that aren't self-evident from just the raw bytes (M4A/MP4 in
 # particular, which is what triggered the original bug report).
+_LANG_CODE_MAP = {
+    "en": "en-IN",
+    "hi": "hi-IN",
+    "bn": "bn-IN",
+    "ta": "ta-IN",
+    "te": "te-IN",
+    "mr": "mr-IN",
+    "gu": "gu-IN",
+    "kn": "kn-IN",
+    "ml": "ml-IN",
+    "pa": "pa-IN",
+    "od": "od-IN",
+    "or": "od-IN",
+    "as": "as-IN",
+    "ur": "ur-IN",
+    "ne": "ne-IN",
+}
+
+
+def _normalize_sarvam_lang(code: str | None, default: str = "unknown") -> str:
+    if not code:
+        return default
+    raw = code.strip()
+    if not raw or raw.lower() in ("auto", "detect"):
+        return default
+    lower = raw.lower()
+    if lower in _LANG_CODE_MAP:
+        return _LANG_CODE_MAP[lower]
+    if "-" in lower:
+        prefix = lower.split("-", 1)[0]
+        if prefix in _LANG_CODE_MAP and lower == f"{prefix}-in":
+            return _LANG_CODE_MAP[prefix]
+    return raw
+
+
 def _detect_audio_codec(audio_bytes: bytes) -> str | None:
     if len(audio_bytes) < 12:
         return None
@@ -99,21 +134,23 @@ class SarvamClient:
         codec = None
 
         if mime_type:
+            clean_mime = mime_type.split(";")[0].strip().lower()
             mime_to_codec = {
-            "audio/mp4": "mp4",
-            "audio/m4a": "mp4",
-            "audio/wav": "wav",
-            "audio/x-wav": "wav",
-            "audio/mpeg": "mp3",
-            "audio/mp3": "mp3",
-            "audio/webm": "webm",
-        }
-            codec = mime_to_codec.get(mime_type.lower())
+                "audio/mp4": "mp4",
+                "audio/m4a": "mp4",
+                "audio/wav": "wav",
+                "audio/x-wav": "wav",
+                "audio/mpeg": "mp3",
+                "audio/mp3": "mp3",
+                "audio/webm": "webm",
+                "audio/ogg": "ogg",
+            }
+            codec = mime_to_codec.get(clean_mime)
 
         if not codec:
             codec = _detect_audio_codec(audio_bytes)
 
-        requested_language = language_code or "unknown"
+        requested_language = _normalize_sarvam_lang(language_code, default="unknown")
 
         try:
             client = self._get_sdk_client()
@@ -168,7 +205,7 @@ class SarvamClient:
         payload = {
         "text": text,
         "model": "bulbul:v3",
-        "language_code": language_code,
+        "language_code": _normalize_sarvam_lang(language_code, default="en-IN"),
         "speaker": speaker,
         "output_audio_codec": "wav",
         }
@@ -208,8 +245,8 @@ class SarvamClient:
         """Unchanged."""
         payload = {
             "input": text,
-            "source_language_code": source_language_code,
-            "target_language_code": target_language_code,
+            "source_language_code": _normalize_sarvam_lang(source_language_code, default="en-IN"),
+            "target_language_code": _normalize_sarvam_lang(target_language_code, default="en-IN"),
         }
         try:
             async with httpx.AsyncClient(timeout=15) as client:
